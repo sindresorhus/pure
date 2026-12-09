@@ -430,7 +430,8 @@ _async_send_job() {
 	local worker=$2
 	shift 2
 
-	zpty -t $worker &>/dev/null || {
+	# Write, failing for a worker that doesn't exist or has exited. Don't check with `zpty -t` first: it reads a character ahead, and in Zsh 5.9 and earlier, when that is the NULL-character starting a waiting result, the next `zpty -r` returns an empty string and the result is lost. Fixed in Zsh 5.9.1: https://github.com/zsh-users/zsh/commit/17185544f8
+	zpty -w $worker "$@"$'\0' 2>/dev/null || {
 		typeset -gA ASYNC_CALLBACKS
 		local callback=$ASYNC_CALLBACKS[$worker]
 
@@ -441,8 +442,6 @@ _async_send_job() {
 		fi
 		return 1
 	}
-
-	zpty -w $worker "$@"$'\0'
 }
 
 #
